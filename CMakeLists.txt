@@ -288,8 +288,11 @@ elseif (ANDROID)
 
 	# xdelta decoder used by the mod manager
 	find_package(liblzma CONFIG REQUIRED)
-	add_library(pvzpatch SHARED android/app/src/main/cpp/pvzpatch.c)
-	target_link_libraries(pvzpatch PRIVATE liblzma::liblzma)
+	find_package(LibArchive REQUIRED)
+	add_library(pvzpatch SHARED
+		android/app/src/main/cpp/pvzpatch.c
+		android/app/src/main/cpp/pvzextract.c)
+	target_link_libraries(pvzpatch PRIVATE liblzma::liblzma LibArchive::LibArchive)
 elseif (IOS)
 	target_link_libraries(pvz-portable PRIVATE
 		"-framework Foundation"

@@ -79,6 +79,12 @@ final class PakFile implements Closeable {
         entries.put(key(path), e);
     }
 
+    byte[] read(Entry e) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream(e.size);
+        copy(e, out);
+        return out.toByteArray();
+    }
+
     long crc(Entry e) throws IOException {
         CRC32 crc = new CRC32();
         copy(e, new OutputStream() {
@@ -110,11 +116,12 @@ final class PakFile implements Closeable {
     void write(File dest) throws IOException {
         try (OutputStream raw = new BufferedOutputStream(new FileOutputStream(dest), 65536);
              OutputStream out = new FilterOutputStream(raw) {
+                 private byte[] x = new byte[65536];
                  @Override public void write(int b) throws IOException { this.out.write(b ^ 0xF7); }
                  @Override public void write(byte[] b, int off, int len) throws IOException {
-                     byte[] x = new byte[len];
+                     if (x.length < len) x = new byte[len];
                      for (int i = 0; i < len; i++) x[i] = (byte) (b[off + i] ^ 0xF7);
-                     this.out.write(x);
+                     this.out.write(x, 0, len);
                  }
              }) {
             writeIntLE(out, MAGIC);

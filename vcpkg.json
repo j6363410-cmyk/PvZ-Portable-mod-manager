@@ -1,6 +1,7 @@
 {
   "dependencies": [
     { "name": "liblzma", "platform": "android" },
+    { "name": "libarchive", "default-features": false, "features": ["bzip2", "lzma"], "platform": "android" },
     "libjpeg-turbo",
     "libopenmpt",
     "libpng",

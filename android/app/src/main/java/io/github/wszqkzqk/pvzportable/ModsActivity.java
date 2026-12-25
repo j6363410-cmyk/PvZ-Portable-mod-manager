@@ -93,7 +93,7 @@ public class ModsActivity extends AppCompatActivity {
         String[] originals = new File(root, "base_win").list();
         button("Add original .exe / .dll files (" + (originals == null ? 0 : originals.length) + ")",
             v -> originalsPicker.launch(new String[]{"*/*"}));
-        button("Install mod (ZIP)", v -> modPicker.launch(new String[]{"application/zip", "application/x-zip-compressed"}));
+        button("Install mod (ZIP, 7z, RAR, pak or patch)", v -> modPicker.launch(new String[]{"*/*"}));
         button("Play unmodded game", v -> play(null));
 
         File[] mods = new File(root, "mods").listFiles(File::isDirectory);
@@ -114,6 +114,7 @@ public class ModsActivity extends AppCompatActivity {
         if (!windows) actions.add("Play");
         if (windows && data) actions.add("Play data only (code changes missing)");
         if (windows) actions.add("Export for Windows emulator");
+        if (new File(mod, "save").isDirectory()) actions.add("Back up saves");
         actions.add("Details");
         actions.add("Delete");
         new AlertDialog.Builder(this)
@@ -122,6 +123,9 @@ public class ModsActivity extends AppCompatActivity {
                 String a = actions.get(i);
                 if (a.startsWith("Play")) {
                     play(mod.getName());
+                } else if (a.equals("Back up saves")) {
+                    exporting = new File(mod, "save/userdata");
+                    exporter.launch(mod.getName() + "-saves.zip");
                 } else if (a.startsWith("Export")) {
                     exporting = new File(mod, "windows");
                     exporter.launch(mod.getName() + "-windows.zip");
@@ -156,13 +160,18 @@ public class ModsActivity extends AppCompatActivity {
     private void importMod(Uri uri) {
         DocumentFile doc = DocumentFile.fromSingleUri(this, uri);
         String file = doc != null && doc.getName() != null ? doc.getName() : "mod.zip";
-        String name = file.replaceAll("(?i)\\.zip$", "");
+        String name = file.replaceAll("(?i)\\.(zip|7z|rar|pak|xdelta|vcdiff|xd3)$", "");
         String id = name.replaceAll("[^A-Za-z0-9._-]", "_") + "-" + System.currentTimeMillis();
         File mod = new File(new File(root, "mods"), id);
         run(() -> {
-            try (InputStream is = getContentResolver().openInputStream(uri)) {
+            File download = new File(getCacheDir(), "mod-import");
+            try {
+                try (InputStream is = getContentResolver().openInputStream(uri);
+                     OutputStream os = new FileOutputStream(download)) {
+                    copy(is, os);
+                }
                 ModImporter importer = new ModImporter(root, new File(root, "base_win"), new XDelta());
-                ModImporter.Result r = importer.build(is, mod);
+                ModImporter.Result r = importer.build(download, file, mod);
                 Properties info = new Properties();
                 info.setProperty("name", name);
                 info.setProperty("needsWindows", String.valueOf(r.needsWindows));
@@ -174,6 +183,8 @@ public class ModsActivity extends AppCompatActivity {
             } catch (Throwable t) {
                 ModImporter.delete(mod);
                 throw t;
+            } finally {
+                download.delete();
             }
             return "Installed " + name;
         });
@@ -204,7 +215,7 @@ public class ModsActivity extends AppCompatActivity {
                  ZipOutputStream zip = new ZipOutputStream(os)) {
                 zipFolder(zip, folder, "");
             }
-            return "Exported. Unzip it, then run the .exe in your Windows emulator.";
+            return "Exported " + uri.getLastPathSegment();
         });
     }
 

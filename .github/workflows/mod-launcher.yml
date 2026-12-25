@@ -3,6 +3,12 @@ on:
   workflow_dispatch:
   push:
     branches: [ "mod-launcher" ]
+env:
+  VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/vcpkg-cache,readwrite
+  VCPKG_KEEP_ENV_VARS: CFLAGS;CXXFLAGS;LDFLAGS
+  CFLAGS: -flto
+  CXXFLAGS: -flto
+  LDFLAGS: -flto
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -22,6 +28,18 @@ jobs:
         for v in ANDROID_NDK ANDROID_NDK_HOME ANDROID_NDK_ROOT; do
           echo "$v=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
         done
+    - name: Cache libraries
+      uses: actions/cache@v6
+      with:
+        path: vcpkg-cache
+        key: vcpkg-android-lto-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'CMake/triplets/arm64-android.cmake') }}
+        restore-keys: vcpkg-android-lto-
+    - name: Keep the same signing key between builds
+      uses: actions/cache@v6
+      with:
+        path: ~/.android/debug.keystore
+        key: debug-keystore-v1
+    - run: mkdir -p vcpkg-cache
     - uses: lukka/run-vcpkg@v11
       with:
         vcpkgJsonGlob: vcpkg.json
@@ -31,7 +49,8 @@ jobs:
       run: |
         echo "sdk.dir=$ANDROID_HOME" > local.properties
         gradle wrapper
-        ./gradlew assembleRelease --no-daemon
+        ./gradlew assembleRelease --no-daemon \
+          -PcmakeArgs=-DCMAKE_C_FLAGS=-flto,-DCMAKE_CXX_FLAGS=-flto,-DCMAKE_SHARED_LINKER_FLAGS=-flto
     - uses: actions/upload-artifact@v7
       with:
         name: pvz-mod-launcher-apk
