@@ -1,5 +1,6 @@
 {
   "dependencies": [
+    { "name": "liblzma", "platform": "android" },
     "libjpeg-turbo",
     "libopenmpt",
     "libpng",

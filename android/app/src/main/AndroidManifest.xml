@@ -22,15 +22,22 @@
             android:name=".PvZPortableActivity"
             android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode"
-            android:exported="true"
+            android:exported="false"
+            android:process=":game"
             android:hardwareAccelerated="true"
             android:launchMode="singleInstance"
             android:screenOrientation="userLandscape">
+        </activity>
+
+        <activity
+            android:name=".ModsActivity"
+            android:exported="true"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize"
+            android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />

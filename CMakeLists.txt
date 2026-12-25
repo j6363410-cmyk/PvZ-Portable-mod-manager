@@ -285,6 +285,11 @@ elseif (NINTENDO_SWITCH)
 elseif (ANDROID)
 	target_link_libraries(pvz-portable PRIVATE GLESv2 EGL android log)
 	set_target_properties(pvz-portable PROPERTIES OUTPUT_NAME "main")
+
+	# xdelta decoder used by the mod manager
+	find_package(liblzma CONFIG REQUIRED)
+	add_library(pvzpatch SHARED android/app/src/main/cpp/pvzpatch.c)
+	target_link_libraries(pvzpatch PRIVATE liblzma::liblzma)
 elseif (IOS)
 	target_link_libraries(pvz-portable PRIVATE
 		"-framework Foundation"

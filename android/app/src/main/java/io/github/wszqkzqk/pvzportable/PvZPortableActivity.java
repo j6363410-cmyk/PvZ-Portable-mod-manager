@@ -41,7 +41,26 @@ import java.io.File;
 
 public class PvZPortableActivity extends SDLActivity {
     private static final String TAG = "PvZPortable";
+    static final String EXTRA_PROFILE = "profile";
     private OnBackInvokedCallback mBackCallback;
+
+    /** Mod profile directory, or null for the unmodded game. */
+    private File profileDir() {
+        String id = getIntent().getStringExtra(EXTRA_PROFILE);
+        File extDir = getExternalFilesDir(null);
+        return id == null || extDir == null ? null : new File(new File(extDir, "mods"), id);
+    }
+
+    @Override
+    protected String[] getArguments() {
+        File profile = profileDir();
+        if (profile == null) return new String[0];
+        // Separate saves and definition caches for every mod.
+        return new String[]{
+            "-resdir", new File(profile, "game").getAbsolutePath(),
+            "-savedir", new File(profile, "save").getAbsolutePath()
+        };
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,7 +68,9 @@ public class PvZPortableActivity extends SDLActivity {
         if (extDir != null && !extDir.exists()) extDir.mkdirs();
         Log.i(TAG, "Resource dir: " + (extDir != null ? extDir.getAbsolutePath() : "null"));
 
-        if (!hasGameResources(extDir)) {
+        File profile = profileDir();
+        if (profile != null) new File(profile, "save").mkdirs();
+        if (!hasGameResources(profile == null ? extDir : new File(profile, "game"))) {
             super.onCreate(savedInstanceState);
             startActivity(new Intent(this, ResourceImportActivity.class));
             finish();
@@ -87,6 +108,8 @@ public class PvZPortableActivity extends SDLActivity {
             mBackCallback = null;
         }
         super.onDestroy();
+        // Runs in the ":game" process; exiting lets the next launch start with a fresh engine.
+        System.exit(0);
     }
 
     private void dispatchBackToSdl() {
